@@ -47,7 +47,8 @@ distributable binary. Decisions taken:
 * **Distribution** (`dist` domain): same assembly approach as `../uzzo-mcp` —
   `maven-assembly-plugin` with a `src/main/assembly/bin.xml` descriptor
   producing `tar.gz` and `dir` formats, laid out as `bin/` (unix launcher
-  script, 0755), `config/`, `log/`, `docs/`, and `lib/` (runnable jar).
+  script, 0755), `config/`, `docs/`, `mocks/`, and `lib/` (runnable jar); logs go to rotating files in the
+  user's data directory.
   Requires a Java 21 runtime on the target machine.
 * **Examples** (`examples` domain): bundled example mocks (single, chained
   multi-turn, and tool invocation) so the installed server works out of the box.

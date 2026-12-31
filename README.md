@@ -45,9 +45,21 @@ Options:
 |--------|-------------|
 | `--port <port>` | TCP port to listen to (default 8080) |
 | `--mocks <dir>` | mocks directory, with the mock files in `<dir>/llm/mocks/` (default: the bundled examples in `mocks/` of the installation) |
-| `--verbose` | log each request (path, model, stream, tool choice, status) and the activity of the simulated model (messages, declared tools, tool calls, answers); quiet otherwise |
 | `-h`, `--help` | print the usage and exit |
 | `-V`, `--version` | print the version and exit |
+
+### Logging
+
+Each request (path, model, stream, tool choice, status) and the activity of
+the simulated model (messages, declared tools, tool calls, answers) are logged
+to the console and to rotating files in the data directory of the user:
+`~/.local/share/uzzo-cheater/logs/uzzo-cheater.<n>.log` on Linux
+(`$XDG_DATA_HOME/uzzo-cheater/logs/` when set), `uzzo-cheater.0.log` being the
+current one, up to 5 files of 1 MB.
+
+The configuration is `config/logging.properties` of the installation (standard
+`java.util.logging`, files by lazyjava's `FileLogHandler`): set a level to
+`WARNING` to mute a logger, or change the folder, size and number of files.
 
 `JAVA_HOME` selects the JVM (otherwise `java` from the `PATH`); extra JVM options
 can be given in `JAVA_OPTS` or in `config/uzzo-cheater.conf`.

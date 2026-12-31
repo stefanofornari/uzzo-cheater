@@ -21,7 +21,7 @@
         <maven.compiler.release>21</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <xtest.version>3.14.2-SNAPSHOT</xtest.version>
-        <lazyjava.version>0.0.1</lazyjava.version>
+        <lazyjava.version>0.0.3</lazyjava.version>
         <lambda-loop.version>0.6.3</lambda-loop.version>
         <langchain4j.version>1.26.0</langchain4j.version>
         <json.version>20261213</json.version>

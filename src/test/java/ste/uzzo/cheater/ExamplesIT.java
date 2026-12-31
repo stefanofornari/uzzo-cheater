@@ -182,10 +182,12 @@ public class ExamplesIT {
         }
         final List<String> command = new ArrayList<>(List.of("/bin/bash", DIST.resolve("bin/uzzo-cheater").toString(), "--port", String.valueOf(port)));
         command.addAll(List.of(args));
-        process = new ProcessBuilder(command).directory(cwd.toFile())
+        final ProcessBuilder builder = new ProcessBuilder(command).directory(cwd.toFile())
             .redirectOutput(cwd.resolve("out.log").toFile())
-            .redirectError(cwd.resolve("err.log").toFile())
-            .start();
+            .redirectError(cwd.resolve("err.log").toFile());
+        // logs in a temporary data directory, not in the one of the user
+        builder.environment().put("XDG_DATA_HOME", cwd.resolve("data").toString());
+        process = builder.start();
         for (int i = 0; i < 100; ++i) {
             try (Socket s = new Socket("localhost", port)) {
                 return;

@@ -21,3 +21,6 @@
 - Verified manually: default port 8080, mocks directory printed, 404 until US-000002 adds the
   endpoint, clean stop on SIGTERM (shutdown hook), exit code 2 for `--port abc`.
 - `mixinStandardHelpOptions` adds `--help` / `--version`; `--version` reads the pom version from a filtered `uzzo-cheater.properties` resource.
+- `--verbose` was added and then removed: logging is configured only by `config/logging.properties`
+  (dist/US-000006); the request line (`> <method> <path> model= stream= tool_choice=`, `< status=`)
+  is always logged at INFO by `ChatCompletionsHandler`.

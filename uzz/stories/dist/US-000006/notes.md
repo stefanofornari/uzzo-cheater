@@ -5,7 +5,8 @@
   directory), as uzzo-mcp. Package layout:
   - `bin/uzzo-cheater` (0755, unix line endings, not filtered)
   - `config/uzzo-cheater.conf` (optional `JAVA_OPTS`, sourced by the launcher)
-  - `log/`, `docs/README.md` (filtered with the project version)
+  - `docs/README.md` (filtered with the project version); no `log/` (logs go to the user's data
+    directory, see Logging)
   - `mocks/llm/mocks/` — default mocks directory (examples are added by examples/US-000008)
   - `lib/` — `uzzo-cheater-<version>.jar` (manifest with `Main-Class` and `Class-Path`) and its
     runtime libraries.
@@ -23,6 +24,13 @@
   layout and tar.gz, run from another directory on a port, run through a symlink (`--version`),
   relative `--mocks m` served, Java too old (fake `JAVA_HOME` reporting 17), Java missing.
 
-## Open points
-- SLF4J warns "No SLF4J providers were found" at start-up (LangChain4j uses SLF4J); harmless, a
-  provider or a quiet default can be added with logging to `log/`.
+## Logging
+- `config/logging.properties` (0644, with the other `config/` files) configures `java.util.logging`; the launcher passes
+  it with `-Djava.util.logging.config.file` and mutes SLF4J's internal start-up warnings with
+  `-Dslf4j.internal.verbosity=ERROR`.
+- Handlers: `ConsoleHandler` and lazyjava's `ste.lazyjava.logging.FileLogHandler` (lazyjava-core
+  0.0.3) with pattern `${dataDir}/logs/${application}.%g.log`, `application = uzzo-cheater`,
+  limit 1 MB, 5 files, append; one-line `SimpleFormatter` format (date, level, logger, message).
+  `${dataDir}` is the platform data folder (`$XDG_DATA_HOME` or `~/.local/share` on Linux).
+- The integration tests set `XDG_DATA_HOME` to a temporary folder, so they do not write in the
+  user's data directory.

@@ -68,9 +68,11 @@ public class DistributionIT {
     public void distribution_is_a_tar_gz_and_a_directory() {
         then(Path.of("target", NAME + ".tar.gz")).isRegularFile();
         then(LAUNCHER).isExecutable();
-        for (String dir : new String[] { "config", "log", "docs", "lib" }) {
+        for (String dir : new String[] { "config", "docs", "lib", "mocks" }) {
             then(DIST.resolve(dir)).as(dir).isDirectory();
         }
+        // logs go to the user's data directory
+        then(DIST.resolve("log")).doesNotExist();
         then(DIST.resolve("lib/" + NAME + ".jar")).isRegularFile();
         then(DIST.resolve("LICENSE")).content().contains("GNU AFFERO GENERAL PUBLIC LICENSE");
     }
@@ -88,7 +90,9 @@ public class DistributionIT {
     public void runs_through_a_symlink() throws Exception {
         final Path link = Files.createSymbolicLink(cwd.resolve("cheater"), LAUNCHER);
 
-        final Process p = new ProcessBuilder(link.toString(), "--version").directory(cwd.toFile()).start();
+        final ProcessBuilder builder = new ProcessBuilder(link.toString(), "--version").directory(cwd.toFile());
+        builder.environment().put("XDG_DATA_HOME", cwd.resolve("data").toString());
+        final Process p = builder.start();
 
         then(p.waitFor(30, TimeUnit.SECONDS)).isTrue();
         then(new String(p.getInputStream().readAllBytes(), StandardCharsets.UTF_8).trim())
@@ -116,6 +120,48 @@ public class DistributionIT {
             HttpResponse.BodyHandlers.ofString()
         );
         then(new JSONObject(response.body()).query("/choices/0/message/content")).isEqualTo("hello from m\n");
+    }
+
+    @Test
+    public void logs_to_the_console_and_to_rotating_files_in_the_data_directory() throws Exception {
+        // Given: the data directory of the user (XDG on Linux) in a temporary folder
+        final Path data = cwd.resolve("data");
+        final int port = freePort();
+        final ProcessBuilder builder = new ProcessBuilder("/bin/bash", LAUNCHER.toString(), "--port", String.valueOf(port))
+            .directory(cwd.toFile())
+            .redirectOutput(cwd.resolve("out.log").toFile())
+            .redirectError(cwd.resolve("console.log").toFile());
+        builder.environment().put("XDG_DATA_HOME", data.toString());
+        process = builder.start();
+        then(waitForPort(port)).isTrue();
+
+        // When
+        HttpClient.newHttpClient().send(
+            HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/v1/chat/completions"))
+                .POST(HttpRequest.BodyPublishers.ofString("{\"messages\": [{\"role\": \"user\", \"content\": \"hi\"}]}"))
+                .build(),
+            HttpResponse.BodyHandlers.ofString()
+        );
+        process.destroy();
+        process.waitFor(10, TimeUnit.SECONDS);
+
+        // Then: in the console and in the first file of the rotation
+        final Path log = data.resolve("uzzo-cheater/logs/uzzo-cheater.0.log");
+        then(log).isRegularFile();
+        for (Path p : new Path[] { log, cwd.resolve("console.log") }) {
+            then(Files.readString(p)).as(p.toString())
+                .contains("> POST /v1/chat/completions")
+                .contains("> ChatRequest")
+                .contains("< status=200");
+        }
+        then(Files.readString(cwd.resolve("console.log"))).doesNotContain("SLF4J");
+
+        // and the rotation is configured
+        then(DIST.resolve("bin/logging.properties")).doesNotExist();
+        then(DIST.resolve("config/logging.properties")).content()
+            .contains("ste.lazyjava.logging.FileLogHandler.limit")
+            .contains("ste.lazyjava.logging.FileLogHandler.count")
+            .contains("%g");
     }
 
     @Test
@@ -156,6 +202,8 @@ public class DistributionIT {
         command.add(LAUNCHER.toString());
         command.addAll(List.of(args));
         final ProcessBuilder builder = new ProcessBuilder(command).directory(cwd.toFile());
+        // logs in a temporary data directory, not in the one of the user
+        builder.environment().put("XDG_DATA_HOME", cwd.resolve("data").toString());
         builder.environment().putAll(env);
         builder.redirectOutput(cwd.resolve("out.log").toFile());
         if (env.isEmpty()) {

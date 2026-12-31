@@ -34,12 +34,6 @@
             <directoryMode>0755</directoryMode>
         </fileSet>
         <fileSet>
-            <directory>src/main/dist/log</directory>
-            <outputDirectory>log</outputDirectory>
-            <fileMode>0644</fileMode>
-            <directoryMode>0755</directoryMode>
-        </fileSet>
-        <fileSet>
             <directory>src/main/dist/mocks</directory>
             <outputDirectory>mocks</outputDirectory>
             <fileMode>0644</fileMode>

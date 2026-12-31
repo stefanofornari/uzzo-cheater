@@ -49,9 +49,6 @@ public class CheaterCommand implements Callable<Integer> {
     @Option(names = "--mocks", description = "The directory of the mocks (default: ${DEFAULT-VALUE})", defaultValue = "${sys:uzzo.cheater.mocks:-mocks}")
     Path mocks;
 
-    @Option(names = "--verbose", description = "Log each request and the activity of the simulated model")
-    boolean verbose;
-
     @Spec
     CommandSpec spec;
 
@@ -65,8 +62,6 @@ public class CheaterCommand implements Callable<Integer> {
         if (!Files.isDirectory(mocks)) {
             throw new ParameterException(spec.commandLine(), "mocks directory '%s' not found".formatted(mocks));
         }
-
-        Logging.configure(verbose);
 
         server = new CheaterServer(port);
         server.start();

@@ -26,6 +26,11 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import dev.langchain4j.model.openai.OpenAiChatModel;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.logging.Handler;
+import java.util.logging.LogRecord;
+import java.util.logging.Logger;
 import org.json.JSONObject;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -63,6 +68,40 @@ public class ChatCompletionsTest {
         then(body.query("/choices/0/message/role")).isEqualTo("assistant");
         then(body.query("/choices/0/finish_reason")).isEqualTo("stop");
         then(content(response)).isEqualTo("hello from uzzo-cheater\n");
+    }
+
+    @Test
+    public void each_request_is_logged_with_path_model_stream_tool_choice_and_status() throws Exception {
+        // Given
+        final List<String> logs = new ArrayList<>();
+        final Logger logger = Logger.getLogger(ChatCompletionsHandler.class.getName());
+        final Handler handler = new Handler() {
+            @Override
+            public void publish(final LogRecord r) {
+                logs.add(r.getMessage());
+            }
+
+            @Override
+            public void flush() {
+            }
+
+            @Override
+            public void close() {
+            }
+        };
+        logger.addHandler(handler);
+        try {
+            // When
+            post("/v1/chat/completions", "{\"model\": \"test\", \"messages\": [{\"role\": \"user\", \"content\": \"hi\"}]}");
+
+            // Then
+            then(logs).containsExactly(
+                "> POST /v1/chat/completions model=test stream=false tool_choice=auto",
+                "< status=200"
+            );
+        } finally {
+            logger.removeHandler(handler);
+        }
     }
 
     @Test

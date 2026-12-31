@@ -63,7 +63,11 @@ if [ -f "$home/config/uzzo-cheater.conf" ]; then
     . "$home/config/uzzo-cheater.conf"
 fi
 
+# logging (console and rotating files in the user's data directory): config/logging.properties;
+# SLF4J, used by LangChain4j, would warn at start-up that it has no provider
 exec "$javacmd" $JAVA_OPTS \
+    -Djava.util.logging.config.file="$home/config/logging.properties" \
+    -Dslf4j.internal.verbosity=ERROR \
     -Duzzo.cheater.home="$home" \
     -Duzzo.cheater.mocks="$mocks" \
     -cp "$mocks:$home/lib/*" \

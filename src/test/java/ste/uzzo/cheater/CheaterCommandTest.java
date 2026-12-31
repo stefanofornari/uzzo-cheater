@@ -22,16 +22,6 @@
 package ste.uzzo.cheater;
 
 import java.io.ByteArrayOutputStream;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.logging.Handler;
-import java.util.logging.Level;
-import java.util.logging.LogRecord;
-import java.util.logging.Logger;
 import java.io.PrintWriter;
 import java.net.ServerSocket;
 import java.net.Socket;
@@ -94,37 +84,7 @@ public class CheaterCommandTest {
     @Test
     public void help_prints_the_usage_of_all_options() {
         then(start("--help")).isZero();
-        then(out.toString()).contains("--port", "--mocks", "--help", "--version");
-    }
-
-    @Test
-    public void quiet_by_default() throws Exception {
-        final List<String> logs = captureLogs();
-
-        then(start("--port", String.valueOf(freePort()), "--mocks", home.toString())).isZero();
-        chat();
-
-        then(logs).isEmpty();
-    }
-
-    @Test
-    public void verbose_logs_the_request_and_the_model_activity() throws Exception {
-        final List<String> logs = captureLogs();
-
-        then(start("--verbose", "--port", String.valueOf(freePort()), "--mocks", home.toString())).isZero();
-        chat();
-
-        then(logs).anySatisfy(l -> then(l).contains("POST /v1/chat/completions", "model=test", "stream=false", "tool_choice=auto"));
-        then(logs).anySatisfy(l -> then(l).contains("> ChatRequest", "toolSpecifications=[ToolSpecification { name = \"get_time\""));
-        then(logs).anySatisfy(l -> then(l).contains("status=200"));
-        // no duplicates: messages and tools are logged once, by the model
-        then(logs).filteredOn(l -> l.contains("get_time") && !l.contains("Requesting")).hasSize(2);
-    }
-
-    @Test
-    public void help_lists_verbose() {
-        then(start("--help")).isZero();
-        then(out.toString()).contains("--verbose");
+        then(out.toString()).contains("--port", "--mocks", "--help", "--version").doesNotContain("--verbose");
     }
 
     @Test
@@ -150,51 +110,6 @@ public class CheaterCommandTest {
             .setOut(new PrintWriter(out, true))
             .setErr(new PrintWriter(err, true))
             .execute(args);
-    }
-
-    private final List<Handler> handlers = new ArrayList<>();
-
-    @AfterEach
-    public void removeHandlers() {
-        handlers.forEach(h -> Logger.getLogger("").removeHandler(h));
-    }
-
-    private List<String> captureLogs() {
-        final List<String> logs = new ArrayList<>();
-        final Handler handler = new Handler() {
-            @Override
-            public void publish(final LogRecord r) {
-                if (r.getLevel().intValue() >= Level.INFO.intValue()
-                    && Logger.getLogger(r.getLoggerName()).isLoggable(r.getLevel())) {
-                    logs.add(r.getLoggerName() + " " + r.getMessage());
-                }
-            }
-
-            @Override
-            public void flush() {
-            }
-
-            @Override
-            public void close() {
-            }
-        };
-        handler.setLevel(Level.ALL);
-        Logger.getLogger("").addHandler(handler);
-        handlers.add(handler);
-        return logs;
-    }
-
-    private void chat() throws Exception {
-        final int port = command.port();
-        HttpClient.newHttpClient().send(
-            HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/v1/chat/completions"))
-                .POST(HttpRequest.BodyPublishers.ofString(
-                    "{\"model\": \"test\", \"messages\": [{\"role\": \"user\", \"content\": \"execute tool get_time\"}],"
-                    + " \"tools\": [{\"type\": \"function\", \"function\": {\"name\": \"get_time\"}}]}"
-                ))
-                .build(),
-            HttpResponse.BodyHandlers.ofString()
-        );
     }
 
     private static int freePort() throws Exception {
