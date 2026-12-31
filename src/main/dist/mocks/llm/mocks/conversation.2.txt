@@ -1,0 +1,4 @@
+This is the second turn: the previous answer selected it with its last line.
+Send another message to get the last turn.
+
+use mock 'conversation.3.txt'

@@ -1,0 +1,4 @@
+This is the first turn of the example conversation.
+Send any message without an instruction to get the second turn.
+
+use mock 'conversation.2.txt'

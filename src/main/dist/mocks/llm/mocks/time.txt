@@ -1,0 +1,1 @@
+I have called the tool get_time and got its result: this answer comes from the mock file time.txt.

@@ -1,0 +1,13 @@
+I am uzzo-cheater, a simulated LLM. Include one of these instructions in your messages:
+
+  use mock <file>
+      answer with the content of <file> in the mocks directory (--mocks <dir>,
+      files in <dir>/llm/mocks/); quote names with spaces: use mock 'my file.txt'
+
+  execute tool <name> [with arguments: <text>]
+      ask to call the tool <name> declared in the request; once the tool result
+      is sent back, the answer is the mock given by the system message, else
+      the one given by the latest user message (if any)
+
+A mock whose content contains "use mock <next file>" selects the answer of the
+next turn, to script multi-turn conversations. Try: use mock conversation.1.txt

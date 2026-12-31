@@ -1,0 +1,8 @@
+Good news: your order A-1001 has shipped.
+
+- Carrier: DHL
+- Tracking number: JD014600006281
+- Estimated delivery: January 4, 2027
+
+You can follow the package on the DHL website with the tracking number. If it hasn't
+arrived by the estimated date, reply here and I'll open a support request for you.

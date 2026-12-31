@@ -1,0 +1,70 @@
+#!/bin/bash
+
+#
+# Launches uzzo-cheater, the LLM simulator speaking the OpenAI chat API.
+#
+# Usage: uzzo-cheater [--port <port>] [--mocks <dir>] [--help] [--version]
+#
+# Mocks are read from <dir>/llm/mocks/ (default: the mocks directory of this
+# installation); <dir> is put first on the classpath, where xtest's
+# DummyChatModel looks for them.
+#
+# JAVA_HOME, when set, selects the JVM; otherwise `java` from the path is used.
+# Java 21 or later is required. Extra JVM options can be given in JAVA_OPTS or
+# in config/uzzo-cheater.conf.
+#
+
+# resolve links: $0 could be a symlink
+self=$(readlink -f "$0")
+scriptname=$(basename "$self")
+home=$(dirname "$(dirname "$self")")
+
+if [ -n "$JAVA_HOME" ] && [ -x "$JAVA_HOME/bin/java" ]; then
+    javacmd="$JAVA_HOME/bin/java"
+elif command -v java >/dev/null 2>&1; then
+    javacmd="java"
+else
+    echo "$scriptname: Java 21 or later is required, but no java was found (set JAVA_HOME or the PATH)" >&2
+    exit 1
+fi
+
+# e.g. openjdk version "21.0.5" 2024-10-15, or "1.8.0_402" for Java 8
+version=$("$javacmd" -version 2>&1)
+if [[ "$version" =~ version\ \"([0-9]+)(\.([0-9]+))? ]]; then
+    major=${BASH_REMATCH[1]}
+    if [ "$major" = "1" ]; then
+        major=${BASH_REMATCH[3]}
+    fi
+fi
+if [ -z "$major" ] || [ "$major" -lt 21 ]; then
+    echo "$scriptname: Java 21 or later is required, found: ${version%%$'\n'*}" >&2
+    exit 1
+fi
+
+# the mocks directory, relative to the current directory as given by the user
+mocks="$home/mocks"
+args=()
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --mocks)
+            mocks="$2"; shift 2 || { echo "$scriptname: --mocks requires a directory" >&2; exit 2; } ;;
+        --mocks=*)
+            mocks="${1#--mocks=}"; shift ;;
+        *)
+            args+=("$1"); shift ;;
+    esac
+done
+if [ -d "$mocks" ]; then
+    mocks=$(cd "$mocks" && pwd)
+fi
+
+# optional JVM settings of this installation
+if [ -f "$home/config/uzzo-cheater.conf" ]; then
+    . "$home/config/uzzo-cheater.conf"
+fi
+
+exec "$javacmd" $JAVA_OPTS \
+    -Duzzo.cheater.home="$home" \
+    -Duzzo.cheater.mocks="$mocks" \
+    -cp "$mocks:$home/lib/*" \
+    ste.uzzo.cheater.Main --mocks "$mocks" "${args[@]}"
